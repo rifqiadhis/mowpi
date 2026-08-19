@@ -4,7 +4,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev:web": "pnpm --filter @mowpi/web dev",
+    "dev:proxy": "pnpm --filter @mowpi/proxy dev",
+    "typecheck": "pnpm --filter \"@mowpi/*\" -r typecheck",
+    "lint": "pnpm --filter @mowpi/web lint"
   },
   "keywords": [],
   "author": "",
