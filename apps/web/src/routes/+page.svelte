@@ -5,7 +5,7 @@
 </script>
 
 <svelte:head>
-	<title>Mowpi — API Client</title>
+	<title>Mowpi - API Client</title>
 </svelte:head>
 
 <div class="flex h-screen flex-col">
