@@ -1,6 +1,6 @@
 # mowpi
 
-A web-based API client. Build and send HTTP requests, inspect responses, and organize them into collections — all from the browser, without an account.
+A web-based API client. Build and send HTTP requests, inspect responses, and organize them into collections from all from the browser, without an account.
 
 Requests are forwarded through a small local proxy server so you can hit any API regardless of its CORS policy.
 
