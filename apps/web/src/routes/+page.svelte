@@ -1,7 +1,13 @@
 <script lang="ts">
 	import { Splitpanes, Pane } from 'svelte-splitpanes';
+	import { collectionsStore } from '$lib/collections.svelte';
+	import Sidebar from '$lib/components/Sidebar.svelte';
 	import RequestBuilder from '$lib/components/RequestBuilder.svelte';
 	import ResponsePanel from '$lib/components/ResponsePanel.svelte';
+
+	$effect(() => {
+		collectionsStore.load();
+	});
 </script>
 
 <svelte:head>
@@ -19,12 +25,19 @@
 	</header>
 
 	<div class="min-h-0 flex-1">
-		<Splitpanes class="h-full" horizontal>
-			<Pane size={58} minSize={15}>
-				<RequestBuilder />
+		<Splitpanes class="h-full">
+			<Pane size={20} minSize={12}>
+				<Sidebar />
 			</Pane>
-			<Pane size={42} minSize={15}>
-				<ResponsePanel />
+			<Pane size={80} minSize={30}>
+				<Splitpanes class="h-full" horizontal>
+					<Pane size={58} minSize={15}>
+						<RequestBuilder />
+					</Pane>
+					<Pane size={42} minSize={15}>
+						<ResponsePanel />
+					</Pane>
+				</Splitpanes>
 			</Pane>
 		</Splitpanes>
 	</div>

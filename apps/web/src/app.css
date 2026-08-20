@@ -65,27 +65,30 @@ textarea {
 }
 
 .splitpanes__splitter:hover,
-.splitpanes__splitter:active {
+.splitpanes__splitter:active,
+.splitpanes--dragging > .splitpanes__splitter {
 	background-color: var(--color-edge2);
 }
 
 .default-theme.splitpanes--horizontal > .splitpanes__splitter,
 .default-theme .splitpanes--horizontal > .splitpanes__splitter {
 	height: 6px;
-	border-top: 1px solid var(--color-edge);
+	border-top: 1px solid var(--color-edge) !important;
+	background-color: var(--color-panel) !important;
 }
 
 .default-theme.splitpanes--vertical > .splitpanes__splitter,
 .default-theme .splitpanes--vertical > .splitpanes__splitter {
 	width: 6px;
-	border-left: 1px solid var(--color-edge);
+	border-left: 1px solid var(--color-edge) !important;
+	background-color: var(--color-panel) !important;
 }
 
 .default-theme.splitpanes--horizontal > .splitpanes__splitter::before,
 .default-theme.splitpanes--horizontal > .splitpanes__splitter::after,
 .default-theme .splitpanes--horizontal > .splitpanes__splitter::before,
 .default-theme .splitpanes--horizontal > .splitpanes__splitter::after {
-	background: var(--color-edge2);
+	background: var(--color-edge2) !important;
 	width: 22px;
 }
 
@@ -93,6 +96,6 @@ textarea {
 .default-theme.splitpanes--vertical > .splitpanes__splitter::after,
 .default-theme .splitpanes--vertical > .splitpanes__splitter::before,
 .default-theme .splitpanes--vertical > .splitpanes__splitter::after {
-	background: var(--color-edge2);
+	background: var(--color-edge2) !important;
 	height: 22px;
 }

@@ -1,5 +1,7 @@
-import type { AuthConfig, BodyType, ProxyResponse } from '@mowpi/shared';
+import type { AuthConfig, BodyType, ProxyResponse, RequestSnapshot } from '@mowpi/shared';
 import { applyParams, buildProxyRequest, parseParams, type KeyValue } from './request';
+import { db, uid } from './db';
+import { snapshotRequest } from './snapshot';
 
 const PROXY_URL = import.meta.env.PUBLIC_PROXY_URL ?? 'http://localhost:8787';
 
@@ -41,6 +43,7 @@ class RequestStore {
 
 	async send() {
 		const payload = buildProxyRequest(this);
+		const requestSnapshot = snapshotRequest();
 		this.sending = true;
 		this.error = null;
 		try {
@@ -53,15 +56,45 @@ class RequestStore {
 			if (!res.ok) {
 				this.error = data.error ?? `Request failed with status ${res.status}`;
 				this.response = null;
+				await logHistory(requestSnapshot, null, this.error);
 				return;
 			}
 			this.response = data;
+			await logHistory(requestSnapshot, data, undefined);
 		} catch (e) {
 			this.error = e instanceof Error ? e.message : 'Request failed';
 			this.response = null;
+			await logHistory(requestSnapshot, null, this.error);
 		} finally {
 			this.sending = false;
 		}
+	}
+}
+
+async function logHistory(
+	request: RequestSnapshot,
+	response: ProxyResponse | null,
+	error: string | null | undefined
+) {
+	try {
+		await db.history.add({
+			id: uid(),
+			request,
+			response: response
+				? {
+						status: response.status,
+						statusText: response.statusText,
+						headers: response.headers,
+						body: response.body,
+						timing: response.timing,
+						sizeBytes: response.sizeBytes
+					}
+				: null,
+			error: error ?? undefined,
+			sentAt: Date.now()
+		});
+	} catch {
+		// history logging is best-effort; never block the send result
 	}
 }
 

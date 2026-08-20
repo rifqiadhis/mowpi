@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { requestState } from '$lib/store.svelte';
+	import { collectionsStore } from '$lib/collections.svelte';
 	import KeyValueEditor from './KeyValueEditor.svelte';
 	import BodyEditor from './BodyEditor.svelte';
 	import AuthEditor from './AuthEditor.svelte';
+	import SaveDialog from './SaveDialog.svelte';
 
 	const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 	const methodStyle: Record<string, string> = {
@@ -17,6 +19,14 @@
 
 	const tabs = ['Params', 'Headers', 'Body', 'Auth'] as const;
 	let activeTab = $state<(typeof tabs)[number]>('Params');
+
+	let saveOpen = $state(false);
+	let saveMode = $state<'save' | 'saveAs'>('save');
+	const currentName = $derived(
+		collectionsStore.currentId
+			? collectionsStore.savedRequests.find((r) => r.id === collectionsStore.currentId)?.name
+			: undefined
+	);
 
 	const headerPresets = [
 		{ key: 'Content-Type', value: 'application/json' },
@@ -36,7 +46,44 @@
 	}
 </script>
 
-<div class="flex flex-col gap-3 p-3">
+{#if saveOpen}
+	<SaveDialog
+		mode={saveMode}
+		initialName={currentName ?? requestState.url}
+		initialFolderId={collectionsStore.selectedId}
+		onClose={() => (saveOpen = false)}
+	/>
+{/if}
+
+<div class="flex flex-col gap-2 p-3">
+	<div class="flex items-center gap-2">
+		{#if currentName}
+			<span class="min-w-0 flex-1 truncate font-mono text-sm font-semibold text-ink">
+				{currentName}
+			</span>
+		{:else}
+			<span class="flex-1"></span>
+		{/if}
+		<div class="flex items-center gap-1.5">
+			{#if currentName}
+				<button
+					class="rounded-md border border-edge px-3 py-1 text-xs font-medium text-ink transition-colors hover:border-accent"
+					onclick={() => collectionsStore.save()}
+				>
+					Save
+				</button>
+			{/if}
+			<button
+				class="rounded-md border border-edge px-3 py-1 text-xs font-medium text-ink transition-colors hover:border-accent"
+				onclick={() => {
+					saveMode = 'saveAs';
+					saveOpen = true;
+				}}
+			>
+				Save As…
+			</button>
+		</div>
+	</div>
 	<div class="flex items-center gap-2">
 		<select
 			class={`h-9 rounded-md border px-2 font-mono text-sm font-bold outline-none ${methodStyle[requestState.method] ?? 'text-ink'}`}
