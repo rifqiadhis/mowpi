@@ -1,0 +1,98 @@
+@import 'tailwindcss';
+
+@theme {
+	--color-bg: #0b0f17;
+	--color-panel: #121826;
+	--color-panel2: #1a2233;
+	--color-edge: #232d40;
+	--color-edge2: #2f3b52;
+	--color-ink: #e6edf7;
+	--color-muted: #8b96a9;
+	--color-accent: #4f8cff;
+	--color-accent-strong: #2f6bff;
+	--color-get: #22d3ee;
+	--color-post: #34d399;
+	--color-put: #fbbf24;
+	--color-patch: #a78bfa;
+	--color-delete: #f87171;
+	--color-head: #94a3b8;
+	--color-options: #94a3b8;
+	--color-ok: #34d399;
+	--color-warn: #fbbf24;
+	--color-err: #f87171;
+	--font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+html,
+body {
+	height: 100%;
+	color-scheme: dark;
+}
+
+body {
+	background: var(--color-bg);
+	color: var(--color-ink);
+	font-family:
+		system-ui,
+		-apple-system,
+		sans-serif;
+}
+
+* {
+	scrollbar-width: thin;
+	scrollbar-color: var(--color-edge) transparent;
+}
+
+input,
+select,
+textarea {
+	color-scheme: dark;
+}
+
+::selection {
+	background: color-mix(in oklab, var(--color-accent) 40%, transparent);
+}
+
+/* svelte-splitpanes dark theme overrides */
+.splitpanes__splitter {
+	background-color: var(--color-panel);
+	transition: background-color 0.15s ease;
+}
+
+.splitpanes__pane,
+.splitpanes.default-theme .splitpanes__pane {
+	background-color: transparent !important;
+}
+
+.splitpanes__splitter:hover,
+.splitpanes__splitter:active {
+	background-color: var(--color-edge2);
+}
+
+.default-theme.splitpanes--horizontal > .splitpanes__splitter,
+.default-theme .splitpanes--horizontal > .splitpanes__splitter {
+	height: 6px;
+	border-top: 1px solid var(--color-edge);
+}
+
+.default-theme.splitpanes--vertical > .splitpanes__splitter,
+.default-theme .splitpanes--vertical > .splitpanes__splitter {
+	width: 6px;
+	border-left: 1px solid var(--color-edge);
+}
+
+.default-theme.splitpanes--horizontal > .splitpanes__splitter::before,
+.default-theme.splitpanes--horizontal > .splitpanes__splitter::after,
+.default-theme .splitpanes--horizontal > .splitpanes__splitter::before,
+.default-theme .splitpanes--horizontal > .splitpanes__splitter::after {
+	background: var(--color-edge2);
+	width: 22px;
+}
+
+.default-theme.splitpanes--vertical > .splitpanes__splitter::before,
+.default-theme.splitpanes--vertical > .splitpanes__splitter::after,
+.default-theme .splitpanes--vertical > .splitpanes__splitter::before,
+.default-theme .splitpanes--vertical > .splitpanes__splitter::after {
+	background: var(--color-edge2);
+	height: 22px;
+}

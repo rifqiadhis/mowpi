@@ -35,3 +35,9 @@ export interface ProxyResponse {
 export interface ProxyError {
 	error: string;
 }
+
+export type AuthConfig =
+	| { type: 'none' }
+	| { type: 'bearer'; token: string }
+	| { type: 'basic'; username: string; password: string }
+	| { type: 'apiKey'; key: string; value: string; in: 'header' | 'query' };
