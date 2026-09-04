@@ -42,11 +42,13 @@ class RequestStore {
 	}
 
 	async send() {
-		const payload = buildProxyRequest(this);
-		const requestSnapshot = snapshotRequest();
 		this.sending = true;
 		this.error = null;
+		this.response = null;
+		let requestSnapshot: RequestSnapshot | null = null;
 		try {
+			requestSnapshot = snapshotRequest();
+			const payload = buildProxyRequest(this);
 			const res = await fetch(`${PROXY_URL}/api/proxy`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
@@ -55,7 +57,6 @@ class RequestStore {
 			const data = await res.json();
 			if (!res.ok) {
 				this.error = data.error ?? `Request failed with status ${res.status}`;
-				this.response = null;
 				await logHistory(requestSnapshot, null, this.error);
 				return;
 			}
@@ -63,8 +64,7 @@ class RequestStore {
 			await logHistory(requestSnapshot, data, undefined);
 		} catch (e) {
 			this.error = e instanceof Error ? e.message : 'Request failed';
-			this.response = null;
-			await logHistory(requestSnapshot, null, this.error);
+			if (requestSnapshot) await logHistory(requestSnapshot, null, this.error);
 		} finally {
 			this.sending = false;
 		}

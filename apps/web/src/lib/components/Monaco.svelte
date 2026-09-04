@@ -13,14 +13,17 @@
 
 	let container: HTMLDivElement;
 	let editor: import('monaco-editor').editor.IStandaloneCodeEditor | undefined;
+	let model = $state.raw<import('monaco-editor').editor.ITextModel | undefined>();
+	let monacoApi = $state.raw<typeof import('monaco-editor') | undefined>();
+	let applyingExternalValue = false;
 
 	$effect(() => {
 		if (!container) return;
 		let disposed = false;
-		let model: import('monaco-editor').editor.ITextModel;
 
 		loadMonaco().then((monaco) => {
 			if (disposed) return;
+			monacoApi = monaco;
 			model = monaco.editor.createModel(value, language);
 			editor = monaco.editor.create(container, {
 				model,
@@ -32,14 +35,32 @@
 				scrollBeyondLastLine: false,
 				automaticLayout: true
 			});
-			editor.onDidChangeModelContent(() => onChange(editor!.getValue()));
+			editor.onDidChangeModelContent(() => {
+				if (!applyingExternalValue) onChange(editor!.getValue());
+			});
 		});
 
 		return () => {
 			disposed = true;
 			editor?.dispose();
 			model?.dispose();
+			editor = undefined;
+			model = undefined;
+			monacoApi = undefined;
 		};
+	});
+
+	$effect(() => {
+		if (!model || model.getValue() === value) return;
+		applyingExternalValue = true;
+		model.setValue(value);
+		applyingExternalValue = false;
+	});
+
+	$effect(() => {
+		if (monacoApi && model && model.getLanguageId() !== language) {
+			monacoApi.editor.setModelLanguage(model, language);
+		}
 	});
 </script>
 

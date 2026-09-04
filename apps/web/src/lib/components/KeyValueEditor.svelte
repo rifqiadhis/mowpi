@@ -40,7 +40,10 @@
 			<input
 				type="checkbox"
 				checked={row.enabled}
-				onchange={() => onchange()}
+				onchange={(e) => {
+					row.enabled = e.currentTarget.checked;
+					onchange();
+				}}
 				class="size-3.5 cursor-pointer rounded accent-accent"
 			/>
 			<input

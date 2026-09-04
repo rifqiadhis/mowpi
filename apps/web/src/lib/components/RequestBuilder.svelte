@@ -27,6 +27,16 @@
 			? collectionsStore.savedRequests.find((r) => r.id === collectionsStore.currentId)?.name
 			: undefined
 	);
+	const saveFolderId = $derived.by(() => {
+		const selectedFolder = collectionsStore.collections.find(
+			(folder) => folder.id === collectionsStore.selectedId
+		);
+		if (selectedFolder) return selectedFolder.id;
+		return (
+			collectionsStore.savedRequests.find((request) => request.id === collectionsStore.currentId)
+				?.collectionId ?? null
+		);
+	});
 
 	const headerPresets = [
 		{ key: 'Content-Type', value: 'application/json' },
@@ -50,7 +60,7 @@
 	<SaveDialog
 		mode={saveMode}
 		initialName={currentName ?? requestState.url}
-		initialFolderId={collectionsStore.selectedId}
+		initialFolderId={saveFolderId}
 		onClose={() => (saveOpen = false)}
 	/>
 {/if}

@@ -38,7 +38,9 @@ export function stripQuery(url: string): string {
 export function applyParams(url: string, params: KeyValue[]): string {
 	const base = stripQuery(url);
 	const qs = serializeParams(params);
-	return qs ? `${base}?${qs}` : base;
+	const hashIndex = url.indexOf('#');
+	const fragment = hashIndex === -1 ? '' : url.slice(hashIndex);
+	return `${qs ? `${base}?${qs}` : base}${fragment}`;
 }
 
 function serializeFormData(pairs: KeyValue[]): { body: string; boundary: string } {
@@ -60,7 +62,9 @@ function applyAuth(auth: AuthConfig, headers: Record<string, string>, params: Ke
 			headers.Authorization = `Bearer ${auth.token}`;
 			return;
 		case 'basic':
-			headers.Authorization = `Basic ${btoa(`${auth.username}:${auth.password}`)}`;
+			headers.Authorization = `Basic ${bytesToBase64(
+				new TextEncoder().encode(`${auth.username}:${auth.password}`)
+			)}`;
 			return;
 		case 'apiKey':
 			if (auth.in === 'header') {
@@ -69,6 +73,12 @@ function applyAuth(auth: AuthConfig, headers: Record<string, string>, params: Ke
 				params.push({ key: auth.key, value: auth.value, enabled: true });
 			}
 	}
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+	let binary = '';
+	for (const byte of bytes) binary += String.fromCharCode(byte);
+	return btoa(binary);
 }
 
 export function buildProxyRequest(draft: RequestDraft): ProxyRequest {

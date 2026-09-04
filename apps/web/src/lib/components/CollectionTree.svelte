@@ -13,13 +13,26 @@
 
 	let renaming = $state<string | null>(null);
 	let renameValue = $state('');
-	let dragId = $state<string | null>(null);
-	let dragOver = $state<string | null>(null);
 	const openFolders = new SvelteSet<string>();
 
 	function toggleFolder(id: string) {
 		if (openFolders.has(id)) openFolders.delete(id);
 		else openFolders.add(id);
+	}
+
+	function handleFolderClick(event: MouseEvent, id: string) {
+		const target = event.target as HTMLElement;
+		if (target.closest('[data-folder-action], input')) return;
+		collectionsStore.select(id);
+		toggleFolder(id);
+	}
+
+	function handleFolderKeydown(event: KeyboardEvent, id: string) {
+		if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' '))
+			return;
+		event.preventDefault();
+		collectionsStore.select(id);
+		toggleFolder(id);
 	}
 
 	function startRename(id: string, name: string) {
@@ -35,19 +48,18 @@
 	}
 
 	function handleDragStart(e: DragEvent, id: string) {
-		dragId = id;
+		collectionsStore.startDrag(id);
 		e.dataTransfer!.effectAllowed = 'move';
 	}
 
 	function endDrag() {
-		dragId = null;
-		dragOver = null;
+		collectionsStore.endDrag();
 	}
 
 	function handleDrop(e: DragEvent, targetId: string | null) {
 		e.preventDefault();
-		if (dragId && dragId !== targetId) {
-			collectionsStore.move(dragId, targetId);
+		if (collectionsStore.dragId && collectionsStore.dragId !== targetId) {
+			collectionsStore.move(collectionsStore.dragId, targetId);
 		}
 		endDrag();
 	}
@@ -56,7 +68,7 @@
 		`group flex w-full items-center gap-1 rounded-md px-1.5 py-1 text-xs transition-colors ${
 			isSelected
 				? 'bg-panel2 text-ink'
-				: dragOver === id
+				: collectionsStore.dragOverId === id
 					? 'bg-accent/20 text-ink'
 					: 'text-muted hover:bg-panel hover:text-ink'
 		}`;
@@ -76,19 +88,21 @@
 	>
 		{#if node.kind === 'folder'}
 			<div
-				class={rowClass(node.id, collectionsStore.selectedId === node.id)}
+				class={`${rowClass(node.id, collectionsStore.selectedId === node.id)} cursor-pointer`}
 				role="button"
 				tabindex="0"
+				onclick={(e) => handleFolderClick(e, node.id)}
+				onkeydown={(e) => handleFolderKeydown(e, node.id)}
 				ondragover={(e) => {
 					e.preventDefault();
-					dragOver = node.id;
+					collectionsStore.dragOverId = node.id;
 				}}
 				ondragleave={() => {
-					if (dragOver === node.id) dragOver = null;
+					if (collectionsStore.dragOverId === node.id) collectionsStore.dragOverId = null;
 				}}
 				ondrop={(e) => handleDrop(e, node.id)}
 			>
-				<button class="shrink-0" onclick={() => toggleFolder(node.id)} aria-label="Toggle folder">
+				<button class="shrink-0" aria-label="Toggle folder">
 					<span class="w-3 text-muted">{openFolders.has(node.id) ? '▾' : '▸'}</span>
 				</button>
 				<svg
@@ -118,11 +132,11 @@
 					<button
 						class="flex-1 cursor-pointer truncate text-left"
 						ondblclick={() => startRename(node.id, node.name)}
-						onclick={() => collectionsStore.select(node.id)}
 					>
 						{node.name}
 					</button>
 					<button
+						data-folder-action
 						class="shrink-0 text-muted/70 opacity-0 transition-opacity group-hover:opacity-100 hover:text-ink"
 						title="Rename"
 						aria-label="Rename"
@@ -131,6 +145,7 @@
 						✎
 					</button>
 					<button
+						data-folder-action
 						class="shrink-0 text-muted/70 opacity-0 transition-opacity group-hover:opacity-100 hover:text-ink"
 						title="Duplicate"
 						aria-label="Duplicate"
@@ -139,6 +154,7 @@
 						⧉
 					</button>
 					<button
+						data-folder-action
 						class="shrink-0 text-muted/70 opacity-0 transition-opacity group-hover:opacity-100 hover:text-delete"
 						title="Delete"
 						aria-label="Delete"
@@ -166,10 +182,10 @@
 				tabindex="0"
 				ondragover={(e) => {
 					e.preventDefault();
-					dragOver = node.id;
+					collectionsStore.dragOverId = node.id;
 				}}
 				ondragleave={() => {
-					if (dragOver === node.id) dragOver = null;
+					if (collectionsStore.dragOverId === node.id) collectionsStore.dragOverId = null;
 				}}
 				ondrop={(e) => handleDrop(e, node.parentId)}
 			>

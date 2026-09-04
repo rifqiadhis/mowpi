@@ -17,6 +17,8 @@ class CollectionsStore {
 	savedRequests = $state<SavedRequest[]>([]);
 	selectedId = $state<string | null>(null);
 	currentId = $state<string | null>(null);
+	dragId = $state<string | null>(null);
+	dragOverId = $state<string | null>(null);
 	loaded = $state(false);
 
 	async load() {
@@ -76,6 +78,16 @@ class CollectionsStore {
 		this.collections = this.collections.filter((c) => !folderIds.includes(c.id));
 		this.savedRequests = this.savedRequests.filter((r) => !requestIds.includes(r.id));
 		if (this.selectedId && ids.includes(this.selectedId)) this.selectedId = null;
+		if (this.currentId && requestIds.includes(this.currentId)) this.currentId = null;
+	}
+
+	startDrag(id: string) {
+		this.dragId = id;
+	}
+
+	endDrag() {
+		this.dragId = null;
+		this.dragOverId = null;
 	}
 
 	async duplicate(id: string) {

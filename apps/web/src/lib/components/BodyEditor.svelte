@@ -51,7 +51,11 @@
 				</select>
 			</div>
 		{/if}
-		<Monaco value={requestState.body} onChange={(v) => (requestState.body = v)} />
+		<Monaco
+			value={requestState.body}
+			language={requestState.bodyType === 'json' ? rawLanguage : 'plaintext'}
+			onChange={(v) => (requestState.body = v)}
+		/>
 	{:else if requestState.bodyType === 'form-data'}
 		<KeyValueEditor rows={requestState.formData} keyPlaceholder="Field" />
 	{:else if requestState.bodyType === 'x-www-form-urlencoded'}

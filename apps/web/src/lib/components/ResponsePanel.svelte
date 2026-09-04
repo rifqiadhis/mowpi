@@ -17,14 +17,6 @@
 		return 'bg-err/15 text-err border-err/40';
 	}
 
-	function prettyJson(body: string): string {
-		try {
-			return JSON.stringify(JSON.parse(body), null, 2);
-		} catch {
-			return body;
-		}
-	}
-
 	const response = $derived(requestState.response);
 	const contentType = $derived((response?.headers['content-type'] ?? '').split(';')[0].trim());
 	const isJson = $derived(
@@ -40,7 +32,6 @@
 			return null;
 		}
 	});
-	const bodyText = $derived(response ? prettyJson(response.body) : '');
 	const headerEntries = $derived(response ? Object.entries(response.headers) : []);
 	const imageSrc = $derived(
 		response?.isBase64 && isImage ? `data:${contentType};base64,${response.body}` : ''
@@ -175,7 +166,7 @@
 			</div>
 		{:else}
 			<pre
-				class="flex-1 overflow-auto whitespace-pre-wrap break-all p-3 font-mono text-xs leading-relaxed text-ink">{bodyText}</pre>
+				class="flex-1 overflow-auto whitespace-pre-wrap break-all p-3 font-mono text-xs leading-relaxed text-ink">{response.body}</pre>
 		{/if}
 	{:else}
 		<div class="flex flex-1 items-center justify-center p-4">
