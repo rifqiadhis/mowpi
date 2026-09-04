@@ -30,6 +30,13 @@ pnpm dev:proxy   # proxy on http://localhost:8787
 pnpm dev:web     # frontend on http://localhost:5173
 ```
 
+Proxy configuration:
+
+- `CORS_ORIGIN`: comma-separated frontend origins allowed by CORS.
+- `MAX_CONCURRENT_REQUESTS`: global in-flight request limit, default `20`.
+- `TRUST_PROXY_HOPS`: trusted reverse-proxy hop count used to derive the client IP for rate limiting. Leave unset when directly exposed.
+- `NODE_ENV=production`: hides internal upstream DNS/TLS/network error details.
+
 ## Scripts
 
 | Command          | Description                       |

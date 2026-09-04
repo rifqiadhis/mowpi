@@ -18,7 +18,11 @@
 	}
 
 	const response = $derived(requestState.response);
-	const contentType = $derived((response?.headers['content-type'] ?? '').split(';')[0].trim());
+	function firstHeader(value: string | string[] | undefined): string {
+		return Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
+	}
+
+	const contentType = $derived(firstHeader(response?.headers['content-type']).split(';')[0].trim());
 	const isJson = $derived(
 		contentType.includes('application/json') || contentType.endsWith('+json')
 	);
@@ -123,7 +127,9 @@
 							class="grid grid-cols-[minmax(10rem,1fr)_2fr] gap-3 rounded-md px-2 py-1 font-mono text-xs hover:bg-panel"
 						>
 							<span class="text-muted">{key}</span>
-							<span class="break-all text-ink">{value}</span>
+							<span class="break-all text-ink"
+								>{Array.isArray(value) ? value.join('\n') : value}</span
+							>
 						</div>
 					{/each}
 				</div>

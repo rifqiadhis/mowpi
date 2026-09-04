@@ -14,19 +14,26 @@ export interface ConnectionTimings {
 	tcpMs: number;
 }
 
-export function createTimingConnector() {
+export function createTimingConnector(address: string) {
 	const connect = buildConnector({}) as Connector;
 	const timings: ConnectionTimings = { dnsMs: 0, tcpMs: 0 };
 
 	const connector: Connector = (options, callback) => {
 		const start = performance.now();
-		const socket = connect(options, (err, sock) => {
+		const socket = connect(
+			{
+				...options,
+				hostname: address,
+				servername: options.servername ?? options.hostname
+			},
+			(err, sock) => {
 			if (err || !sock) {
 				callback(err, null);
 				return;
 			}
 			callback(null, sock);
-		});
+			}
+		);
 		if (socket) {
 			socket.once('lookup', () => {
 				timings.dnsMs = performance.now() - start;

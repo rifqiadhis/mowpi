@@ -1,10 +1,15 @@
 import { Agent, request as undiciRequest } from 'undici';
-import { gunzipSync, inflateSync, brotliDecompressSync } from 'node:zlib';
-import type { BodyType, ProxyRequest, ProxyResponse } from '@mowpi/shared';
+import { Writable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
+import type { BodyType, ProxyRequest, ProxyResponse, ResponseHeaders } from '@mowpi/shared';
 import { createTimingConnector } from './timing.js';
+import { resolvePublicHost } from './security.js';
 
 const MAX_RESPONSE_SIZE = 20 * 1024 * 1024;
-const DEFAULT_TIMEOUT_MS = 30_000;
+export const DEFAULT_TIMEOUT_MS = 30_000;
+export const MIN_TIMEOUT_MS = 100;
+export const MAX_TIMEOUT_MS = 120_000;
 
 const METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']);
 
@@ -45,27 +50,69 @@ export class ProxyError extends Error {
 	}
 }
 
-function decompress(buffer: Buffer, encoding: string | undefined): Buffer {
-	switch (encoding?.toLowerCase()) {
-		case 'gzip':
-			return gunzipSync(buffer);
-		case 'deflate':
-			return inflateSync(buffer);
-		case 'br':
-			return brotliDecompressSync(buffer);
-		default:
-			return buffer;
-	}
-}
-
-function headersToRecord(headers: string[]): Record<string, string> {
-	const record: Record<string, string> = {};
+function headersToRecord(headers: string[]): ResponseHeaders {
+	const record: ResponseHeaders = {};
 	for (let i = 0; i < headers.length; i += 2) {
-		const key = headers[i];
+		const key = headers[i].toLowerCase();
 		const value = headers[i + 1];
-		record[key] = record[key] ? `${record[key]}, ${value}` : value;
+		const existing = record[key];
+		if (existing === undefined) record[key] = value;
+		else if (Array.isArray(existing)) existing.push(value);
+		else record[key] = [existing, value];
 	}
 	return record;
+}
+
+function firstHeader(headers: ResponseHeaders, name: string): string | undefined {
+	const value = headers[name.toLowerCase()];
+	return Array.isArray(value) ? value[0] : value;
+}
+
+async function readLimitedBody(
+	body: NodeJS.ReadableStream,
+	encoding: string | undefined
+): Promise<Buffer> {
+	let compressedBytes = 0;
+	let decompressedBytes = 0;
+	const chunks: Buffer[] = [];
+	const source = async function* () {
+		for await (const value of body) {
+			const chunk = Buffer.isBuffer(value) ? value : Buffer.from(value);
+			compressedBytes += chunk.byteLength;
+			if (compressedBytes > MAX_RESPONSE_SIZE) {
+				throw new ProxyError(413, 'Response exceeds the 20MB size limit');
+			}
+			yield chunk;
+		}
+	};
+	const sink = new Writable({
+		write(chunk: Buffer, _encoding, callback) {
+			decompressedBytes += chunk.byteLength;
+			if (decompressedBytes > MAX_RESPONSE_SIZE) {
+				callback(new ProxyError(413, 'Decompressed response exceeds the 20MB size limit'));
+				return;
+			}
+			chunks.push(Buffer.from(chunk));
+			callback();
+		}
+	});
+
+	const decoder = (() => {
+		switch (encoding?.toLowerCase()) {
+			case 'gzip':
+				return createGunzip();
+			case 'deflate':
+				return createInflate();
+			case 'br':
+				return createBrotliDecompress();
+			default:
+				return null;
+		}
+	})();
+
+	if (decoder) await pipeline(source(), decoder, sink);
+	else await pipeline(source(), sink);
+	return Buffer.concat(chunks, decompressedBytes);
 }
 
 function decodeBody(buffer: Buffer, contentType: string): { body: string; isBase64: boolean } {
@@ -90,6 +137,12 @@ export async function proxyRequest(req: ProxyRequest): Promise<ProxyResponse> {
 	if (!METHODS.has(method.toUpperCase())) {
 		throw new ProxyError(400, `Unsupported method: ${method}`);
 	}
+	if (timeoutMs !== undefined && (timeoutMs < MIN_TIMEOUT_MS || timeoutMs > MAX_TIMEOUT_MS)) {
+		throw new ProxyError(
+			400,
+			`timeoutMs must be between ${MIN_TIMEOUT_MS} and ${MAX_TIMEOUT_MS}`
+		);
+	}
 
 	const outHeaders: Record<string, string> = {};
 	for (const [key, value] of Object.entries(headers)) {
@@ -105,7 +158,14 @@ export async function proxyRequest(req: ProxyRequest): Promise<ProxyResponse> {
 		if (contentType) outHeaders['Content-Type'] = contentType;
 	}
 
-	const { connector, timings } = createTimingConnector();
+	let addresses;
+	try {
+		addresses = await resolvePublicHost(parsed.hostname);
+	} catch {
+		throw new ProxyError(400, 'Target host could not be resolved or is not allowed');
+	}
+	const address = addresses[Math.floor(Math.random() * addresses.length)].address;
+	const { connector, timings } = createTimingConnector(address);
 	const agent = new Agent({ connections: 1, connect: connector });
 	const started = performance.now();
 
@@ -116,18 +176,18 @@ export async function proxyRequest(req: ProxyRequest): Promise<ProxyResponse> {
 			body: hasBody ? body : undefined,
 			dispatcher: agent,
 			responseHeaders: 'raw',
+			headersTimeout: timeoutMs ?? DEFAULT_TIMEOUT_MS,
+			bodyTimeout: timeoutMs ?? DEFAULT_TIMEOUT_MS,
 			signal: AbortSignal.timeout(timeoutMs ?? DEFAULT_TIMEOUT_MS)
 		});
 
 		const ttfbMs = performance.now() - started;
-		const raw = Buffer.from(await res.body.arrayBuffer());
-		if (raw.byteLength > MAX_RESPONSE_SIZE) {
-			throw new ProxyError(413, 'Response exceeds the 20MB size limit');
-		}
-
 		const headerRecord = headersToRecord(res.headers as unknown as string[]);
-		const contentType = (headerRecord['content-type'] ?? '').split(';')[0];
-		const buffer = decompress(raw, headerRecord['content-encoding']);
+		const contentType = (firstHeader(headerRecord, 'content-type') ?? '').split(';')[0];
+		const buffer = await readLimitedBody(
+			res.body,
+			firstHeader(headerRecord, 'content-encoding')
+		);
 
 		return {
 			status: res.statusCode,
@@ -144,10 +204,16 @@ export async function proxyRequest(req: ProxyRequest): Promise<ProxyResponse> {
 		};
 	} catch (err) {
 		if (err instanceof ProxyError) throw err;
-		if (err instanceof Error && err.name === 'TimeoutError') {
+		if (
+			err instanceof Error &&
+			(err.name === 'TimeoutError' || err.name === 'AbortError' || err.name.endsWith('TimeoutError'))
+		) {
 			throw new ProxyError(504, 'Request timed out');
 		}
-		throw new ProxyError(502, err instanceof Error ? err.message : 'Upstream request failed');
+		if (process.env.NODE_ENV !== 'production' && err instanceof Error) {
+			throw new ProxyError(502, err.message);
+		}
+		throw new ProxyError(502, 'Upstream request failed');
 	} finally {
 		await agent.close();
 	}

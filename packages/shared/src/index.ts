@@ -22,10 +22,12 @@ export interface ProxyTiming {
 	ttfbMs: number;
 }
 
+export type ResponseHeaders = Record<string, string | string[]>;
+
 export interface ProxyResponse {
 	status: number;
 	statusText: string;
-	headers: Record<string, string>;
+	headers: ResponseHeaders;
 	body: string;
 	isBase64: boolean;
 	timing: ProxyTiming;
@@ -90,7 +92,7 @@ export interface HistoryEntry {
 	response: {
 		status: number;
 		statusText: string;
-		headers: Record<string, string>;
+		headers: ResponseHeaders;
 		body: string;
 		timing: ProxyTiming;
 		sizeBytes: number;
