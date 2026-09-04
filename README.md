@@ -1,12 +1,12 @@
 # mowpi
 
-A web-based API client. Build and send HTTP requests, inspect responses, and organize them into collections from all from the browser, without an account.
+A web-based API client. Build and send HTTP requests, inspect responses, and organize them into collections — all from the browser, without an account.
 
 Requests are forwarded through a small local proxy server so you can hit any API regardless of its CORS policy.
 
 ## Status
 
-Early development. The proxy backend and repo scaffold are in place; the request builder UI is not built yet.
+Working in-progress build. Sending requests, viewing responses, and organizing saved requests into collections all work. Environments, history, and a few body/auth options are not wired up yet.
 
 ## Structure
 
@@ -26,28 +26,35 @@ packages/shared   Shared TypeScript types
 ```bash
 pnpm install
 
-# run both apps in parallel (two terminals, or use --parallel)
-pnpm dev:proxy   # starts proxy on http://localhost:8787
-pnpm dev:web     # starts frontend on http://localhost:5173
+pnpm dev:proxy   # proxy on http://localhost:8787
+pnpm dev:web     # frontend on http://localhost:5173
 ```
 
 ## Scripts
 
-| Command          | Description                        |
-| ---------------- | ---------------------------------- |
-| `pnpm dev:proxy` | Start the proxy in watch mode      |
-| `pnpm dev:web`   | Start the SvelteKit dev server     |
-| `pnpm typecheck` | Typecheck all workspaces           |
-| `pnpm lint`      | Lint and format-check the web app  |
+| Command          | Description                       |
+| ---------------- | --------------------------------- |
+| `pnpm dev:proxy` | Start the proxy in watch mode     |
+| `pnpm dev:web`   | Start the SvelteKit dev server    |
+| `pnpm typecheck` | Typecheck all workspaces          |
+| `pnpm lint`      | Lint and format-check the web app |
 
-## Planned features
+## Features
 
-- Request builder (methods, params, headers, body types, auth)
-- Response viewer (pretty JSON, headers, timing, size)
-- Collections and folders
-- Environments with variable interpolation
-- Request history
+Implemented:
+
+- Request builder — method, URL, query params, headers, raw JSON/text body
+- Auth tab — bearer, basic, API key (header or query)
+- Response viewer — status, timing, size, headers, pretty-printed JSON tree, raw toggle
+- Collections — nested folders, save/load requests, duplicate
 - Local persistence via IndexedDB
+
+Planned:
+
+- Environments with variable interpolation (`{{base_url}}`)
+- Request history
+- form-data and x-www-form-urlencoded bodies
+- File uploads
 
 ## License
 
